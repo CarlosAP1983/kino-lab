@@ -12,9 +12,11 @@ import {
   frequencies as calcularFrecuencias,
   filterRows as filtrarSorteos
 } from './core.js';
+
 const obtenerElemento = (identificador) => document.getElementById(identificador);
 const lienzo = obtenerElemento('drum');
 const contexto = lienzo.getContext('2d');
+
 // 2. Estado compartido de la aplicación.
 let historial = [];
 let sorteosFiltrados = [];
@@ -27,9 +29,12 @@ let extraccionEnCurso = false;
 let identificadorSesion = 0;
 let animacionExtraccion = null;
 let temporizadorAviso;
+
 const opcionMovimientoReducido = obtenerElemento('reduced');
 opcionMovimientoReducido.checked = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const formatearNumero = (numero) => String(numero).padStart(2, '0');
+
 /*
  * Muestra un mensaje breve y oculta cualquier aviso anterior.
  */
@@ -42,13 +47,16 @@ function mostrarAviso(mensaje) {
     2800
   );
 }
+
 /*
- * Crea las 25 bolillas con posición y velocidad iniciales. Math.random solo afecta al movimiento visual; la selección se realiza en core.js.
+ * Crea las 25 bolillas con posición y velocidad iniciales.
+ * Math.random solo afecta al movimiento visual; la selección se realiza en core.js.
  */
 function inicializarBolillas() {
   bolillas = Array.from({ length: 25 }, (_, indice) => {
     const angulo = indice * 2.39996;
     const distanciaAlCentro = 75 + Math.sqrt(indice / 24) * 87;
+
     return {
       n: indice + 1,
       x: 200 + Math.cos(angulo) * distanciaAlCentro,
@@ -58,6 +66,7 @@ function inicializarBolillas() {
     };
   });
 }
+
 /*
  * Reconstruye las 14 posiciones superiores, conservando el orden de extracción.
  */
@@ -78,15 +87,18 @@ function actualizarCasillas() {
     })
   );
 }
+
 /*
  * Actualiza botones, contadores y mensajes según el estado de la sesión.
  */
 function actualizarControles() {
   const extraccionIniciada = numerosExtraidos.length > 0 || extraccionEnCurso;
+
   for (const identificador of ['uniform', 'weighted', 'period']) {
     obtenerElemento(identificador).disabled =
       extraccionIniciada || (identificador !== 'uniform' && !historial.length);
   }
+
   obtenerElemento('extract').disabled =
     extraccionEnCurso || numerosExtraidos.length === 14;
   obtenerElemento('extract').querySelector('b').textContent =
@@ -101,6 +113,7 @@ function actualizarControles() {
       : extraccionEnCurso
         ? 'espera un instante'
         : 'una bolilla';
+
   obtenerElemento('progress').textContent =
     `${formatearNumero(numerosExtraidos.length)} / 14`;
   obtenerElemento('remaining').textContent = `${numerosDisponibles.length} BOLILLAS`;
@@ -112,6 +125,7 @@ function actualizarControles() {
         : opcionMovimientoReducido.checked
           ? 'EN ESPERA'
           : 'MEZCLANDO';
+
   obtenerElemento('copy').disabled = obtenerElemento('download').disabled =
     !numerosExtraidos.length || extraccionEnCurso;
   obtenerElemento('resultHint').textContent =
@@ -120,34 +134,43 @@ function actualizarControles() {
       : extraccionIniciada
         ? 'Continúa extrayendo una bolilla a la vez'
         : 'Pulsa el botón central para comenzar';
+
   lienzo.setAttribute(
     'aria-label',
     `${numerosDisponibles.length} bolillas disponibles en la tómbola`
   );
 }
+
 /*
- * Cancela la animación pendiente y crea una sesión nueva. El identificador impide que una extracción anterior agregue resultados después del reinicio.
+ * Cancela la animación pendiente y crea una sesión nueva.
+ * El identificador impide que una extracción anterior agregue resultados después del reinicio.
  */
 function reiniciarExtraccion() {
   identificadorSesion++;
+
   if (animacionExtraccion) {
     animacionExtraccion.cancel();
     animacionExtraccion = null;
   }
+
   document.querySelectorAll('.flying-ball').forEach((evento) => evento.remove());
   extraccionEnCurso = false;
   numerosExtraidos = [];
   numerosDisponibles = Array.from({ length: 25 }, (_, indice) => indice + 1);
+
   inicializarBolillas();
   actualizarCasillas();
   actualizarControles();
   dibujarFrecuencias();
 }
+
 /*
- * Dibuja las frecuencias del período seleccionado. La escala gráfica llega al 80 %; la referencia visual está en 56 % (14 / 25).
+ * Dibuja las frecuencias del período seleccionado.
+ * La escala gráfica llega al 80 %; la referencia visual está en 56 % (14 / 25).
  */
 function dibujarFrecuencias() {
   const cantidadSorteos = sorteosFiltrados.length;
+
   obtenerElemento('bars').replaceChildren(
     ...Array.from({ length: 25 }, (_, indice) => {
       const numero = indice + 1;
@@ -162,18 +185,22 @@ function dibujarFrecuencias() {
     })
   );
 }
+
 /*
  * Filtra el historial, recalcula las frecuencias y muestra las fechas utilizadas.
  */
 function actualizarPeriodo() {
   sorteosFiltrados = filtrarSorteos(historial, obtenerElemento('period').value);
   frecuencias = calcularFrecuencias(sorteosFiltrados);
+
   obtenerElemento('count').textContent = sorteosFiltrados.length.toLocaleString('es-CL');
   obtenerElemento('range').textContent = sorteosFiltrados.length
     ? `${sorteosFiltrados[0].date.split('-').reverse().join('/')} — ${sorteosFiltrados.at(-1).date.split('-').reverse().join('/')}`
     : 'Sin datos';
+
   dibujarFrecuencias();
 }
+
 /*
  * Permite cambiar el método únicamente antes de iniciar una extracción.
  */
@@ -181,7 +208,9 @@ function cambiarModo(nuevoModo) {
   if (extraccionEnCurso || numerosExtraidos.length) {
     return;
   }
+
   modo = nuevoModo;
+
   for (const identificadorBoton of ['uniform', 'weighted']) {
     obtenerElemento(identificadorBoton).classList.toggle(
       'selected',
@@ -192,6 +221,7 @@ function cambiarModo(nuevoModo) {
       String(identificadorBoton === nuevoModo)
     );
   }
+
   obtenerElemento('modeLabel').textContent =
     nuevoModo === 'uniform' ? 'MODO UNIFORME' : 'MODO HISTÓRICO';
   obtenerElemento('methodText').textContent =
@@ -199,16 +229,20 @@ function cambiarModo(nuevoModo) {
       ? 'Cada bolilla disponible tiene la misma probabilidad de salir. Se usa aleatoriedad criptográfica del navegador.'
       : 'El peso es la cantidad de apariciones históricas. Se elige entre las bolillas restantes proporcionalmente a ese peso. No implica ventaja predictiva.';
 }
+
 /*
- * Selecciona un número, anima su salida y lo agrega a los resultados. async/await permite esperar la animación sin bloquear la página.
+ * Selecciona un número, anima su salida y lo agrega a los resultados.
+ * async/await permite esperar la animación sin bloquear la página.
  */
 async function extraerBolilla() {
   if (extraccionEnCurso || numerosExtraidos.length >= 14) {
     return;
   }
+
   extraccionEnCurso = true;
   const sesionAlIniciar = identificadorSesion;
   actualizarControles();
+
   let numeroElegido;
   try {
     numeroElegido = seleccionarNumero(numerosDisponibles, modo, frecuencias);
@@ -218,18 +252,23 @@ async function extraerBolilla() {
     mostrarAviso('No se pudo seleccionar una bolilla. Revisa los datos.');
     return;
   }
+
   const bolillaElegida = bolillas.find((bolilla) => bolilla.n === numeroElegido);
   const limitesLienzo = lienzo.getBoundingClientRect();
   const limitesDestino =
     obtenerElemento('slots').children[numerosExtraidos.length].getBoundingClientRect();
+
   numerosDisponibles = numerosDisponibles.filter((numero) => numero !== numeroElegido);
   bolillas = bolillas.filter((numero) => numero.n !== numeroElegido);
+
   const elementoAnimado = document.createElement('div');
   elementoAnimado.className = 'flying-ball';
   elementoAnimado.textContent = formatearNumero(numeroElegido);
+
   const tamanoBolilla = (34 * limitesLienzo.width) / 400;
   elementoAnimado.style.cssText = `left:${limitesLienzo.left + (bolillaElegida.x * limitesLienzo.width) / 400 - tamanoBolilla / 2}px;top:${limitesLienzo.top + (bolillaElegida.y * limitesLienzo.height) / 400 - tamanoBolilla / 2}px;width:${tamanoBolilla}px;height:${tamanoBolilla}px;font-size:${tamanoBolilla * 0.48}px`;
   document.body.append(elementoAnimado);
+
   const posicionInicialX =
     limitesLienzo.left +
     (bolillaElegida.x * limitesLienzo.width) / 400 -
@@ -240,11 +279,12 @@ async function extraerBolilla() {
     tamanoBolilla / 2;
   const desplazamientoX = limitesDestino.left - posicionInicialX;
   const desplazamientoY = limitesDestino.top - posicionInicialY;
+
   animacionExtraccion = elementoAnimado.animate(
     [
       { transform: 'translate(0,0) scale(1)', opacity: 1 },
       {
-        transform: `translate(${desplazamientoX * 0.35}px,${Math.min(desplazamientoY - 45, -80)}px) scale(1.5)`,
+        transform: `translate(${desplazamientoX * 0.35}px,${Math.min(desplazamientoY * 0.45, -80)}px) scale(1.5)`,
         opacity: 1,
         offset: 0.4
       },
@@ -260,32 +300,40 @@ async function extraerBolilla() {
       fill: 'forwards'
     }
   );
+
   try {
     await animacionExtraccion.finished;
   } catch {}
   elementoAnimado.remove();
+
   if (sesionAlIniciar !== identificadorSesion) {
     return;
   }
+
   animacionExtraccion = null;
   numerosExtraidos.push(numeroElegido);
   extraccionEnCurso = false;
   actualizarCasillas();
   actualizarControles();
   dibujarFrecuencias();
+
   obtenerElemento('announcement').textContent =
     `Número ${numeroElegido} extraído. ${numerosExtraidos.length} de 14.${numerosExtraidos.length === 14 ? ' Combinación completa.' : ''}`;
 }
+
 obtenerElemento('extract').addEventListener('click', extraerBolilla);
+
 obtenerElemento('reset').addEventListener('click', () => {
   reiniciarExtraccion();
   obtenerElemento('announcement').textContent =
     'Extracción reiniciada. 25 bolillas disponibles.';
 });
+
 obtenerElemento('uniform').addEventListener('click', () => cambiarModo('uniform'));
 obtenerElemento('weighted').addEventListener('click', () => cambiarModo('weighted'));
 obtenerElemento('period').addEventListener('change', actualizarPeriodo);
 opcionMovimientoReducido.addEventListener('change', actualizarControles);
+
 document.addEventListener('keydown', (evento) => {
   if (
     evento.key === 'Enter' &&
@@ -299,6 +347,7 @@ document.addEventListener('keydown', (evento) => {
     extraerBolilla();
   }
 });
+
 obtenerElemento('copy').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(
@@ -309,6 +358,7 @@ obtenerElemento('copy').addEventListener('click', async () => {
     mostrarAviso('No se pudo copiar. Usa la descarga CSV.');
   }
 });
+
 obtenerElemento('download').addEventListener('click', () => {
   const filasCSV = [
     'posicion,numero,metodo,periodo,sorteos_referencia',
@@ -326,6 +376,7 @@ obtenerElemento('download').addEventListener('click', () => {
   enlace.click();
   setTimeout(() => URL.revokeObjectURL(urlDescarga), 1000);
 });
+
 /*
  * Alterna entre la tómbola y la información del proyecto.
  */
@@ -335,15 +386,18 @@ function cambiarVista(vista) {
   document
     .querySelectorAll('.nav')
     .forEach((boton) => boton.classList.toggle('active', boton.dataset.view === vista));
+
   if (vista === 'play') {
     requestAnimationFrame(ajustarResolucionLienzo);
   }
 }
+
 document
   .querySelectorAll('[data-view]')
   .forEach((boton) =>
     boton.addEventListener('click', () => cambiarVista(boton.dataset.view))
   );
+
 obtenerElemento('auditLink').addEventListener('click', () => {
   cambiarVista('data');
   window.scrollTo({
@@ -351,8 +405,10 @@ obtenerElemento('auditLink').addEventListener('click', () => {
     behavior: opcionMovimientoReducido.checked ? 'instant' : 'smooth'
   });
 });
+
 /*
- * Ajusta la nitidez del canvas a la pantalla. Las coordenadas de la simulación siguen usando un área lógica de 400 × 400.
+ * Ajusta la nitidez del canvas a la pantalla.
+ * Las coordenadas de la simulación siguen usando un área lógica de 400 × 400.
  */
 function ajustarResolucionLienzo() {
   const escalaPantalla = Math.min(devicePixelRatio || 1, 2);
@@ -360,11 +416,15 @@ function ajustarResolucionLienzo() {
   lienzo.height = 400 * escalaPantalla;
   contexto.setTransform(escalaPantalla, 0, 0, escalaPantalla, 0, 0);
 }
+
 window.addEventListener('resize', ajustarResolucionLienzo);
 ajustarResolucionLienzo();
+
 let tiempoAnterior = 0;
+
 /*
- * Bucle visual: mueve las bolillas, resuelve choques y vuelve a dibujar. Las propiedades n, x, y, vx y vy significan número, posición y velocidad.
+ * Bucle visual: mueve las bolillas, resuelve choques y vuelve a dibujar.
+ * Las propiedades n, x, y, vx y vy significan número, posición y velocidad.
  */
 function animarTombola(tiempoActual) {
   const segundosTranscurridos = Math.min(
@@ -372,25 +432,31 @@ function animarTombola(tiempoActual) {
     0.025
   );
   tiempoAnterior = tiempoActual;
+
   if (!opcionMovimientoReducido.checked && !obtenerElemento('playView').hidden) {
     for (const bolilla of bolillas) {
       const distanciaHorizontal = bolilla.x - 200;
       const distanciaVertical = bolilla.y - 200;
+
       bolilla.vx +=
         (-distanciaVertical * 0.13 + Math.sin(tiempoActual / 750 + bolilla.n) * 45) *
         segundosTranscurridos;
       bolilla.vy += (distanciaHorizontal * 0.13 + 65) * segundosTranscurridos;
+
       const velocidad = Math.hypot(bolilla.vx, bolilla.vy);
       if (velocidad > 150) {
         bolilla.vx *= 150 / velocidad;
         bolilla.vy *= 150 / velocidad;
       }
+
       bolilla.x += bolilla.vx * segundosTranscurridos;
       bolilla.y += bolilla.vy * segundosTranscurridos;
     }
+
     for (let pasada = 0; pasada < 2; pasada++) {
       for (let indiceBolilla = 0; indiceBolilla < bolillas.length; indiceBolilla++) {
         const bolilla = bolillas[indiceBolilla];
+
         for (
           let indiceOtraBolilla = indiceBolilla + 1;
           indiceOtraBolilla < bolillas.length;
@@ -400,17 +466,21 @@ function animarTombola(tiempoActual) {
           const distanciaHorizontal = otraBolilla.x - bolilla.x;
           const distanciaVertical = otraBolilla.y - bolilla.y;
           const distancia = Math.hypot(distanciaHorizontal, distanciaVertical) || 0.01;
+
           if (distancia < 35) {
             const direccionX = distanciaHorizontal / distancia;
             const direccionY = distanciaVertical / distancia;
             const separacion = (35 - distancia) / 2;
+
             bolilla.x -= direccionX * separacion;
             bolilla.y -= direccionY * separacion;
             otraBolilla.x += direccionX * separacion;
             otraBolilla.y += direccionY * separacion;
+
             const velocidadRelativa =
               (otraBolilla.vx - bolilla.vx) * direccionX +
               (otraBolilla.vy - bolilla.vy) * direccionY;
+
             if (velocidadRelativa < 0) {
               bolilla.vx += velocidadRelativa * direccionX * 0.85;
               bolilla.vy += velocidadRelativa * direccionY * 0.85;
@@ -419,17 +489,22 @@ function animarTombola(tiempoActual) {
             }
           }
         }
-        let distanciaHorizontal = bolilla.x - 200;
-        let distanciaVertical = bolilla.y - 200;
-        let distancia = Math.hypot(distanciaHorizontal, distanciaVertical) || 1;
+
+        const distanciaHorizontal = bolilla.x - 200;
+        const distanciaVertical = bolilla.y - 200;
+        const distancia = Math.hypot(distanciaHorizontal, distanciaVertical) || 1;
         const radioExterior = 180;
+
         if (distancia > radioExterior) {
           const direccionX = distanciaHorizontal / distancia;
           const direccionY = distanciaVertical / distancia;
+
           bolilla.x = 200 + direccionX * radioExterior;
           bolilla.y = 200 + direccionY * radioExterior;
+
           const velocidadEnDireccionNormal =
             bolilla.vx * direccionX + bolilla.vy * direccionY;
+
           if (velocidadEnDireccionNormal > 0) {
             bolilla.vx -= 1.8 * velocidadEnDireccionNormal * direccionX;
             bolilla.vy -= 1.8 * velocidadEnDireccionNormal * direccionY;
@@ -437,10 +512,13 @@ function animarTombola(tiempoActual) {
         } else if (distancia < 78) {
           const direccionX = distanciaHorizontal / distancia;
           const direccionY = distanciaVertical / distancia;
+
           bolilla.x = 200 + direccionX * 78;
           bolilla.y = 200 + direccionY * 78;
+
           const velocidadEnDireccionNormal =
             bolilla.vx * direccionX + bolilla.vy * direccionY;
+
           if (velocidadEnDireccionNormal < 0) {
             bolilla.vx -= 1.8 * velocidadEnDireccionNormal * direccionX;
             bolilla.vy -= 1.8 * velocidadEnDireccionNormal * direccionY;
@@ -449,12 +527,15 @@ function animarTombola(tiempoActual) {
       }
     }
   }
+
   contexto.clearRect(0, 0, 400, 400);
+
   const brilloFondo = contexto.createRadialGradient(130, 90, 10, 200, 200, 200);
   brilloFondo.addColorStop(0, '#6b9e8610');
   brilloFondo.addColorStop(1, '#0b1f2900');
   contexto.fillStyle = brilloFondo;
   contexto.fillRect(0, 0, 400, 400);
+
   for (const bolilla of bolillas) {
     const degradadoBolilla = contexto.createRadialGradient(
       bolilla.x - 6,
@@ -467,6 +548,7 @@ function animarTombola(tiempoActual) {
     degradadoBolilla.addColorStop(0, '#fff2d5');
     degradadoBolilla.addColorStop(0.5, '#e9d7a8');
     degradadoBolilla.addColorStop(1, '#b6a374');
+
     contexto.shadowColor = '#00101080';
     contexto.shadowBlur = 8;
     contexto.shadowOffsetY = 3;
@@ -474,6 +556,7 @@ function animarTombola(tiempoActual) {
     contexto.beginPath();
     contexto.arc(bolilla.x, bolilla.y, 17, 0, Math.PI * 2);
     contexto.fill();
+
     contexto.shadowBlur = 0;
     contexto.shadowOffsetY = 0;
     contexto.fillStyle = '#253830';
@@ -482,10 +565,13 @@ function animarTombola(tiempoActual) {
     contexto.textBaseline = 'middle';
     contexto.fillText(formatearNumero(bolilla.n), bolilla.x, bolilla.y + 0.5);
   }
+
   requestAnimationFrame(animarTombola);
 }
+
 reiniciarExtraccion();
 requestAnimationFrame(animarTombola);
+
 fetch('historial.json')
   .then((respuesta) => {
     if (!respuesta.ok) {
